@@ -14,17 +14,20 @@ Implementación **alternativa2** de la pieza **Datos** (compite en A/B testing c
 
 **Custom element:** `<ucjc-pedidos>`
 
-## Versión actual: v0.7.0
+> Copia del repositorio original de Juan Pedro Faba Prados (https://github.com/Juampee/ucjc-datos-alt2), con su historial. Las versiones nuevas del Grupo 5 se publican aquí.
 
-`remote.js`: https://juampee.github.io/ucjc-datos-alt2/v0.7.0/remote.js
+## Versión actual: v0.8.0
 
-Shell `v0.3.16` · contratos `v0.2.16` · 26 tests (`npm test`).
+`remote.js`: https://ghcgjj.github.io/ucjc-datos-alt2/v0.8.0/remote.js
+
+Shell `v0.3.19` · contratos `v0.2.17` · 38 tests (`npm test`).
 
 ### Qué manda
 
 | Evento | Cuándo |
 | --- | --- |
 | `ucjc:datos:lista-pedidos-cambiada@1` `{ usuarioId, totalPedidos, ultimoPedidoId, momento }` | Al cargar la pieza (y otra vez cuando se monta una pieza que llega tarde, como Compra), al iniciar sesión, al cerrar sesión (`usuarioId: null`, `0`, `null`), al recibir un pedido confirmado y al pulsar «Actualizar lista». |
+| `ucjc:datos:lista-pedidos-cambiada@2` `{ …@1, causa, revision }` | Siempre justo detrás del `@1`. `causa`: `login`, `logout` y `pedido` solo cuando pasa eso; al cargar o repetir el mismo estado, `carga`. `revision` crece siempre por `usuarioId` (serie aparte para `null`). |
 
 ### Qué escucha y qué se ve
 
@@ -35,6 +38,7 @@ Shell `v0.3.16` · contratos `v0.2.16` · 26 tests (`npm test`).
 | `ucjc:descubrimiento:campana-cambiada@1` | Cartel de campaña activa; los pedidos nuevos se guardan con esa campaña. |
 | `ucjc:descubrimiento:moneda-cambiada@1` | «Catálogo en USD» bajo el título. |
 | `ucjc:compra:carrito-cambiado@1` | Aviso «Tienes un carrito sin terminar · 2 unidades»; desaparece con el carrito vacío. |
+| `ucjc:compra:carrito-cambiado@2` | El mismo aviso con el total en la moneda del carrito. Si Compra manda `@1` y `@2`, cuenta el `@2`. |
 | `ucjc:identidad:preferencias-cambiadas@1` | Textos en español o inglés (otro idioma: inglés con sus fechas), fechas e importes al estilo del idioma, y modo compacto. |
 | `ucjc:descubrimiento:seleccion-cambiada@1` | «Estás mirando Gorra bordada · Ya lo pediste en PED-125» (sin sesión: en cuántos pedidos de la tienda está). Se quita al cerrar la ficha. |
 | `ucjc:compra:checkout-iniciado@1` | Aviso «Pedido en curso · 2 unidades · 39,98 US$» hasta que llega el pedido confirmado o se vacía el carrito. |
@@ -52,6 +56,7 @@ Todo se emite con `ucjcCampus.emitir` y se escucha con `ucjcCampus.escuchar`, as
 
 ### Historial
 
+- **v0.8.0:** contratos `@2` del 14/12 (`lista-pedidos-cambiada@2` y `carrito-cambiado@2`); un pedido recibido por `@1` y `@2` se anuncia una sola vez. Tests en `src/datos-b.contratos-v2.test.js`.
 - **v0.7.0:** los cinco contratos del 09/12; «Mis pedidos» siempre arriba y vacío al cerrar sesión; cola de escritura para que `@1` y `@2` no se pisen; el pedido nuevo sale el primero y se actualizan las demás copias de la pieza sin recargar.
 
 ## Qué POSEE la pieza

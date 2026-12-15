@@ -425,7 +425,9 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 	carrito: "ucjc:compra:carrito-cambiado@1",
 	preferencias: "ucjc:identidad:preferencias-cambiadas@1",
 	seleccion: "ucjc:descubrimiento:seleccion-cambiada@1",
-	checkout: "ucjc:compra:checkout-iniciado@1"
+	checkout: "ucjc:compra:checkout-iniciado@1",
+	lista2: "ucjc:datos:lista-pedidos-cambiada@2",
+	carrito2: "ucjc:compra:carrito-cambiado@2"
 }, O = {
 	es: {
 		misPedidos: "Mis pedidos",
@@ -490,6 +492,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 		catalogoEn: "Catálogo en",
 		verProductos: (e) => `Ver productos de ${e}`,
 		carrito: (e) => `Tienes un carrito sin terminar · ${e} unidad${e === 1 ? "" : "es"}`,
+		carritoTotal: (e) => `Total: ${e}.`,
 		carritoSub: "Termina la compra en el carrito para que aparezca aquí.",
 		enCurso: "Pedido en curso",
 		enCursoSub: (e, t) => `${e} unidad${e === 1 ? "" : "es"} · ${t}. Aparecerá aquí al confirmarlo.`,
@@ -567,6 +570,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 		catalogoEn: "Catalogue in",
 		verProductos: (e) => `Show products of ${e}`,
 		carrito: (e) => `You have an unfinished cart · ${e} item${e === 1 ? "" : "s"}`,
+		carritoTotal: (e) => `Total: ${e}.`,
 		carritoSub: "Finish checking out and the order will show up here.",
 		enCurso: "Order in progress",
 		enCursoSub: (e, t) => `${e} item${e === 1 ? "" : "s"} · ${t}. It will appear here once confirmed.`,
@@ -601,7 +605,23 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 		ultimoPedidoId: n[0]?.id ?? null,
 		momento: (/* @__PURE__ */ new Date()).toISOString()
 	};
-}, N = class extends HTMLElement {
+}, N = "ucjc-datos-alt2:revisiones", P = /* @__PURE__ */ new Map();
+function F(e) {
+	let t = e == null ? "null" : `u:${e}`, n = {};
+	try {
+		n = JSON.parse(localStorage.getItem(N) || "{}") || {};
+	} catch {}
+	let r = Math.max(P.get(t) || 0, Number(n[t]) || 0) + 1;
+	P.set(t, r);
+	try {
+		localStorage.setItem(N, JSON.stringify({
+			...n,
+			[t]: r
+		}));
+	} catch {}
+	return r;
+}
+var I = class extends HTMLElement {
 	static get observedAttributes() {
 		return ["modo", "pedido-id"];
 	}
@@ -611,7 +631,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 		}, this._monedaCatalogo = null, this._cartelOculto = !1, this._abiertos = /* @__PURE__ */ new Set(), this._q = "", this._estado = "todos", this._camp = "todas", this._cache = null, this._rseq = 0, this._prefs = {
 			idioma: "es",
 			densidad: "comoda"
-		}, this._carrito = null, this._seleccion = null, this._checkout = null, this._onCarrito = (e) => this._recibirCarrito(e.detail), this._onPreferencias = (e) => this._recibirPreferencias(e.detail), this._onSeleccion = (e) => this._recibirSeleccion(e.detail), this._onCheckout = (e) => this._recibirCheckout(e.detail), this._canal = null;
+		}, this._carrito = null, this._carritoV2 = !1, this._seleccion = null, this._checkout = null, this._onCarrito = (e) => this._recibirCarrito(e.detail), this._onCarrito2 = (e) => this._recibirCarrito2(e.detail), this._onPreferencias = (e) => this._recibirPreferencias(e.detail), this._onSeleccion = (e) => this._recibirSeleccion(e.detail), this._onCheckout = (e) => this._recibirCheckout(e.detail), this._canal = null;
 	}
 	connectedCallback() {
 		window.ucjcCampus?.version !== "1" && console.warn("[datos] sin campus: se usan los valores de reserva");
@@ -623,6 +643,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 			e(D.pedido2, this._onPedido),
 			e(D.moneda, this._onMoneda),
 			e(D.carrito, this._onCarrito),
+			e(D.carrito2, this._onCarrito2),
 			e(D.preferencias, this._onPreferencias),
 			e(D.seleccion, this._onSeleccion),
 			e(D.checkout, this._onCheckout)
@@ -631,7 +652,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 			"ucjc-identidad",
 			"ucjc-descubrimiento"
 		].forEach((e) => {
-			customElements.get(e) || customElements.whenDefined(e).then(() => setTimeout(() => this.isConnected && this._anunciarLista(), 0));
+			customElements.get(e) || customElements.whenDefined(e).then(() => setTimeout(() => this.isConnected && this._anunciarLista("carga"), 0));
 		}), typeof BroadcastChannel < "u" && (this._canal = new BroadcastChannel("ucjc-datos-alt2"), this._canal.onmessage = () => this.render());
 		try {
 			let e = JSON.parse(sessionStorage.getItem("ucjc-datos-sesion") || "null");
@@ -648,16 +669,29 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 	_emitir(e, t) {
 		window.ucjcCampus?.version === "1" ? window.ucjcCampus.emitir(e, t) : window.dispatchEvent(new CustomEvent(e, { detail: t }));
 	}
-	async _anunciarLista() {
-		let e = this._usuarioId, t = M(e == null ? [] : await a.todos("pedidos"), e);
-		return this._ultimaLista = t, this._emitir(D.lista, t), t;
+	async _anunciarLista(e, t = this._usuarioId) {
+		let n = t == null ? [] : await a.todos("pedidos");
+		if (t !== this._usuarioId) return;
+		let r = M(n, t);
+		this._emitir(D.lista, r), this._emitir(D.lista2, {
+			...r,
+			causa: e,
+			revision: F(t)
+		});
 	}
 	_recibirCarrito(e = {}) {
-		let t = Number(e.totalLineas) || 0;
-		this._carrito = t > 0 ? {
-			totalLineas: t,
-			lineas: Array.isArray(e.lineas) ? e.lineas : []
-		} : null, t || (this._checkout = null), this.render();
+		this._carritoV2 || this._ponerCarrito(e, null);
+	}
+	_recibirCarrito2(e = {}) {
+		s.includes(e.moneda) && Array.isArray(e.lineas) && (this._carritoV2 = !0, this._ponerCarrito(e, e.moneda));
+	}
+	_ponerCarrito(e, t) {
+		let n = Number(e.totalLineas) || 0;
+		this._carrito = n > 0 ? {
+			totalLineas: n,
+			lineas: Array.isArray(e.lineas) ? e.lineas : [],
+			moneda: t
+		} : null, n || (this._checkout = null), this.render();
 	}
 	_recibirPreferencias(e = {}) {
 		let t = String(e.idioma || "es").slice(0, 8), n = e.densidad === "compacta" ? "compacta" : "comoda";
@@ -699,50 +733,58 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 		await r(o), await r(() => a.guardar("sesiones", {
 			inicio: (/* @__PURE__ */ new Date()).toISOString(),
 			modo: this.getAttribute("modo") || "admin"
-		})), this._avisar(), await this.render(), await this._anunciarLista();
+		})), this._avisar();
+		let e = this._usuarioId;
+		await this.render(), await this._anunciarLista("carga", e);
 	}
 	_recibirPedido(e = {}) {
-		return e.pedidoId ? r(async () => {
-			let t = Array.isArray(e.lineas) ? e.lineas : [], n = t[0] ? t[0].nombre + (t.length > 1 ? ` y ${t.length - 1} más` : "") : "—", r = e.creadoEn || (/* @__PURE__ */ new Date()).toISOString(), i = r.slice(0, 10), o = (await a.todos("pedidos")).find((t) => t.id === e.pedidoId), s = typeof e.campaña == "string" && e.campaña ? {
+		if (!e.pedidoId) return Promise.resolve();
+		let t = !0;
+		return r(async () => {
+			let n = Array.isArray(e.lineas) ? e.lineas : [], r = n[0] ? n[0].nombre + (n.length > 1 ? ` y ${n.length - 1} más` : "") : "—", i = e.creadoEn || (/* @__PURE__ */ new Date()).toISOString(), o = i.slice(0, 10), s = (await a.todos("pedidos")).find((t) => t.id === e.pedidoId);
+			t = !s;
+			let l = typeof e.campaña == "string" && e.campaña ? {
 				codigo: e.campaña,
 				etiqueta: (p[Object.keys(p).find((t) => e.campaña.startsWith(t))] || { etiqueta: e.campaña }).etiqueta
 			} : null;
 			await a.guardarPedido({
 				estado: "pagado",
-				...o,
-				fecha: o?.fecha || i,
-				creadoEn: o?.creadoEn || r,
-				campana: s || o?.campana || this._campana || m(i),
+				...s,
+				fecha: s?.fecha || o,
+				creadoEn: s?.creadoEn || i,
+				campana: l || s?.campana || this._campana || m(o),
 				id: e.pedidoId,
-				total: e.total ?? o?.total ?? 0,
-				moneda: e.moneda ? c(e.moneda) : o?.moneda || "EUR",
-				userId: e.usuarioId ?? o?.userId ?? this._usuarioId ?? null,
-				prenda: n,
-				lineas: t.length ? t : o?.lineas || []
+				total: e.total ?? s?.total ?? 0,
+				moneda: e.moneda ? c(e.moneda) : s?.moneda || "EUR",
+				userId: e.usuarioId ?? s?.userId ?? this._usuarioId ?? null,
+				prenda: r,
+				lineas: n.length ? n : s?.lineas || []
 			});
 		}).then(async () => {
-			this._checkout = null, this._avisar(), await this.render(), await this._anunciarLista();
-		}) : Promise.resolve();
+			this._checkout = null, this._avisar(), await this.render(), t && e.usuarioId != null && e.usuarioId === this._usuarioId && await this._anunciarLista("pedido", e.usuarioId);
+		});
 	}
 	async _recibirSesion(e = {}) {
-		if (e.autenticado) {
-			this._usuarioId = e.usuario?.id ?? null;
-			try {
-				sessionStorage.setItem("ucjc-datos-sesion", JSON.stringify({ id: this._usuarioId }));
-			} catch {}
-			e.usuario?.id && (await r(() => a.guardar("usuarios", {
-				id: e.usuario.id,
-				nombre: e.usuario.nombre || e.usuario.id,
-				email: e.usuario.email || "",
-				rol: "cliente"
-			})), this._avisar()), await this.render(), await this._anunciarLista();
-		} else {
+		let t = this._usuarioId;
+		if (!e.autenticado) {
 			this._usuarioId = null, this._abiertos.clear(), this._q = "", this._checkout = null;
 			try {
 				sessionStorage.removeItem("ucjc-datos-sesion");
 			} catch {}
-			await this.render(), await this._anunciarLista();
+			await this.render(), await this._anunciarLista(t == null ? "carga" : "logout", null);
+			return;
 		}
+		let n = e.usuario?.id ?? null;
+		this._usuarioId = n;
+		try {
+			sessionStorage.setItem("ucjc-datos-sesion", JSON.stringify({ id: this._usuarioId }));
+		} catch {}
+		e.usuario?.id && (await r(() => a.guardar("usuarios", {
+			id: e.usuario.id,
+			nombre: e.usuario.nombre || e.usuario.id,
+			email: e.usuario.email || "",
+			rol: "cliente"
+		})), this._avisar()), await this.render(), await this._anunciarLista(n === t ? "carga" : "login", n);
 	}
 	async render() {
 		let e = this.getAttribute("modo") || "admin", t = ++this._rseq, [n, r, i, o] = await Promise.all([
@@ -875,7 +917,7 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 				"sesiones"
 			]) await a.borrarTodo(e);
 			await o();
-		}), this._avisar(), await this.render(), await this._anunciarLista()) : e === "actualizar" && (await this.render(), await this._anunciarLista());
+		}), this._avisar(), await this.render(), await this._anunciarLista("carga")) : e === "actualizar" && (await this.render(), await this._anunciarLista("carga"));
 	}
 	_badge(e) {
 		let t = String(e).toLowerCase().replace(/\s+/g, "-");
@@ -906,7 +948,12 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
 	}
 	_avisos() {
 		let e = this._t, t = [];
-		if (this._checkout ? t.push(`<div class="aviso a-curso" role="status" data-aviso="checkout"><span class="punto" aria-hidden="true"></span><div><b>${_(e.enCurso)}</b><small>${_(e.enCursoSub(this._checkout.totalLineas, u(this._checkout.totalImporte, this._checkout.moneda)))}</small></div></div>`) : this._carrito && t.push(`<div class="aviso a-carrito" role="status" data-aviso="carrito"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.7a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg><div><b>${_(e.carrito(this._carrito.totalLineas))}</b><small>${_(e.carritoSub)}</small></div></div>`), this._seleccion && this._cache) {
+		if (this._checkout) t.push(`<div class="aviso a-curso" role="status" data-aviso="checkout"><span class="punto" aria-hidden="true"></span><div><b>${_(e.enCurso)}</b><small>${_(e.enCursoSub(this._checkout.totalLineas, u(this._checkout.totalImporte, this._checkout.moneda)))}</small></div></div>`);
+		else if (this._carrito) {
+			let { lineas: n, moneda: r } = this._carrito, i = r ? `${e.carritoTotal(u(n.reduce((e, t) => e + (Number(t.precio) || 0) * (Number(t.cantidad) || 0), 0), r))} ` : "";
+			t.push(`<div class="aviso a-carrito" role="status" data-aviso="carrito"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.7a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg><div><b>${_(e.carrito(this._carrito.totalLineas))}</b><small>${_(i)}${_(e.carritoSub)}</small></div></div>`);
+		}
+		if (this._seleccion && this._cache) {
 			let { pedidos: n } = this._cache, r = (e) => (e.lineas || []).some((e) => String(e.productoId) === this._seleccion.productoId), i;
 			if (this._usuarioId) {
 				let t = j(n, this._usuarioId).filter(r).map((e) => e.id);
@@ -1026,9 +1073,9 @@ var y = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`, b = (e, t, n) =
       </div>`;
 	}
 };
-customElements.get("ucjc-pedidos") || customElements.define("ucjc-pedidos", N);
-var P = {
+customElements.get("ucjc-pedidos") || customElements.define("ucjc-pedidos", I);
+var L = {
 	nombre: "datos",
-	version: "0.7.0"
+	version: "0.8.0"
 };
-export { p as CAMPANAS, D as EVT, h as campanaDe, m as campanaDeFecha, a as datos, P as default, M as detalleLista, A as fechaEn, c as normalizarMoneda, j as pedidosDeUsuario, k as textosDe };
+export { p as CAMPANAS, D as EVT, h as campanaDe, m as campanaDeFecha, a as datos, L as default, M as detalleLista, A as fechaEn, c as normalizarMoneda, j as pedidosDeUsuario, k as textosDe };

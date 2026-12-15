@@ -5,7 +5,7 @@ import mod, { datos, normalizarMoneda, campanaDeFecha, campanaDe } from './ucjc-
 
 describe('ucjc-pedidos (Datos B)', () => {
   it('exporta metadatos y API datos', () => {
-    expect(mod).toEqual({ nombre: 'datos', version: '0.7.0' });
+    expect(mod).toEqual({ nombre: 'datos', version: '0.8.0' });
     expect(typeof datos.guardarPedido).toBe('function');
     expect(customElements.get('ucjc-pedidos')).toBeTruthy();
     expect(customElements.get('ucjc-datos')).toBeFalsy();

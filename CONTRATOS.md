@@ -11,7 +11,7 @@ Formato del nombre: `ucjc:<pieza>:<verbo>@1`. Los eventos viajan con `window.dis
 | `ucjc:compra:pedido-confirmado@1` | Compra | Datos A y Datos B | ucjc-compra-pedido-confirmado@1.md |
 | `ucjc:identidad:sesion-cambiada@1` | Identidad | Compra, Datos A y Datos B | ucjc-identidad-sesion-cambiada@1.md |
 
-Datos B no emite ningún evento.
+Datos B emite `ucjc:datos:lista-pedidos-cambiada@1` y `@2`, y escucha también `ucjc:compra:carrito-cambiado@1` y `@2` (tabla completa en el README).
 
 ## `ucjc:compra:pedido-confirmado@1` — campos de `detail`
 
